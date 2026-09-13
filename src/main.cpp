@@ -1,5 +1,4 @@
 #include <ninxout.options_api/include/API.hpp>
-#include <Geode/modify/PauseLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 
@@ -136,34 +135,6 @@ class $modify(MyPlayLayer, PlayLayer) {
 	}
 };
 
-class $modify(MyPauseLayer, PauseLayer) {
-	/*
-	void onSettings(CCObject* sender) {
-		PauseLayer::onSettings(sender);
-		if (!Mod::get()->getSettingValue<bool>("showInPause")) return;
-		auto optionsLayer = CCScene::get()->getChildByType<GameOptionsLayer>(0);
-		if (!optionsLayer) return;
-		auto optionsMenu = optionsLayer->m_mainLayer->getChildByType<CCMenu>(1);
-		auto settingsSprite = CircleButtonSprite::createWithSpriteFrameName("edit_eSh_GrayscaleBtn_001.png", 1.f, CircleBaseColor::DarkPurple, CircleBaseSize::Small);
-		settingsSprite->setScale(.75f);
-		settingsSprite->getTopNode()->setPositionY(settingsSprite->getTopNode()->getPositionY() - 2.f);
-		settingsSprite->setID("grayscale-settings-sprite"_spr);
-		auto settingsButton = CCMenuItemSpriteExtra::create(settingsSprite, this, menu_selector(MyPauseLayer::openSettings));
-		settingsButton->setPosition({-160.f, 119.f});
-		settingsButton->setID("grayscale-settings-button"_spr);
-		auto text = CCLabelBMFont::create("Grayscale", "bigFont.fnt");
-		text->setScale(.5f);
-		text->setPosition({-100.f, 120.f});
-		text->setID("grayscale-settings-label"_spr);
-		optionsMenu->addChild(settingsButton);
-		optionsMenu->addChild(text);
-	}
-	*/
-	void openSettings(CCObject* sender) {
-		geode::openSettingsPopup(Mod::get(), false);
-	}
-};
-
 $on_mod(Loaded) {
 	listenForSettingChanges<bool>("enabled", [](bool newEnabled) {
 		PlayLayer* pl = PlayLayer::get();\
@@ -227,100 +198,9 @@ $on_mod(Loaded) {
 	ADD_PAUSELAYER_TOGGLE("Grayscale Mode", "enabled", "Play the level with Grayscale Mode enabled.")
 }
 
-/*
-#ifndef GEODE_IS_IOS
-#include <geode.custom-keybinds/include/OptionalAPI.hpp>
-using namespace keybinds;
-$on_mod(Loaded) {
-	(void)[&]() -> Result<> {
-		GEODE_UNWRAP(BindManagerV2::registerBindable(GEODE_UNWRAP(BindableActionV2::create(
-			"toggle-grayscale"_spr,
-			"Toggle Grayscale Mode",
-			"Toggles Grayscale Mode when playing a level.",
-			{ GEODE_UNWRAP(KeybindV2::create(KEY_X, ModifierV2::Shift)) },
-			GEODE_UNWRAP(CategoryV2::create("Play/GrayscaleMode"))
-		))));
-		return Ok();
-	}();
-	(void)[&]() -> Result<> {
-		GEODE_UNWRAP(BindManagerV2::registerBindable(GEODE_UNWRAP(BindableActionV2::create(
-			"raise-intensity"_spr,
-			"Raise Intensity",
-			"Increase the intensity of Grayscale Mode by 0.01.",
-			{ GEODE_UNWRAP(KeybindV2::create(KEY_C, ModifierV2::Shift)) },
-			GEODE_UNWRAP(CategoryV2::create("Play/GrayscaleMode"))
-		))));
-		return Ok();
-	}();
-	(void)[&]() -> Result<> {
-		GEODE_UNWRAP(BindManagerV2::registerBindable(GEODE_UNWRAP(BindableActionV2::create(
-			"lower-intensity"_spr,
-			"Lower Intensity",
-			"Decrease the intensity of Grayscale Mode by 0.01.",
-			{ GEODE_UNWRAP(KeybindV2::create(KEY_Z, ModifierV2::Shift)) },
-			GEODE_UNWRAP(CategoryV2::create("Play/GrayscaleMode"))
-		))));
-		return Ok();
-	}();
-	new EventListener([=](InvokeBindEventV2* event) {
-		if (!event->isDown()) return ListenerResult::Propagate;
-
-		const bool origValue = Mod::get()->getSettingValue<bool>("enabled");
-		Mod::get()->setSettingValue<bool>("enabled", !origValue);
-
-		PlayLayer* pl = PlayLayer::get();
-		if (!pl) return ListenerResult::Propagate;
-
-		CCNode* grayscaleModeSprite = pl->getChildByID("grayscale-mode-sprite"_spr);
-		if (!grayscaleModeSprite) return ListenerResult::Propagate;
-
-		GLubyte determinedOpacity = origValue ? 0 : 255;
-		static_cast<CCSprite*>(grayscaleModeSprite)->setOpacity(determinedOpacity);
-	return ListenerResult::Propagate;
-	}, InvokeBindFilterV2(nullptr, "toggle-grayscale"_spr));
-	new EventListener([=](InvokeBindEventV2* event) {
-		if (!event->isDown()) return ListenerResult::Propagate;
-
-		const double origValue = Mod::get()->getSettingValue<double>("intensity");
-		const float newValue = std::clamp<float>(static_cast<float>(origValue + .01f), 0.f, 1.f);
-		Mod::get()->setSettingValue<double>("intensity", newValue);
-
-		PlayLayer* pl = PlayLayer::get();
-		if (!pl || !pl->getChildByID("grayscale-mode-sprite"_spr)) return ListenerResult::Propagate;
-
-		CCShaderCache* cache = CCShaderCache::sharedShaderCache();
-		CCGLProgram* shader = cache->programForKey("grayscale-shader"_spr);
-		if (!shader) return ListenerResult::Propagate;
-
-		shader->use();
-		shader->setUniformLocationWith1f(glGetUniformLocation(shader->getProgram(), "u_intensity"), newValue);
-	return ListenerResult::Propagate;
-	}, InvokeBindFilterV2(nullptr, "raise-intensity"_spr));
-	new EventListener([=](InvokeBindEventV2* event) {
-		if (!event->isDown()) return ListenerResult::Propagate;
-
-		const double origValue = Mod::get()->getSettingValue<double>("intensity");
-		const float newValue = std::clamp<float>(static_cast<float>(origValue - .01f), 0.f, 1.f);
-		Mod::get()->setSettingValue<double>("intensity", newValue);
-
-		PlayLayer* pl = PlayLayer::get();
-		if (!pl || !pl->getChildByID("grayscale-mode-sprite"_spr)) return ListenerResult::Propagate;
-
-		CCShaderCache* cache = CCShaderCache::sharedShaderCache();
-		CCGLProgram* shader = cache->programForKey("grayscale-shader"_spr);
-		if (!shader) return ListenerResult::Propagate;
-
-		shader->use();
-		shader->setUniformLocationWith1f(glGetUniformLocation(shader->getProgram(), "u_intensity"), newValue);
-	return ListenerResult::Propagate;
-	}, InvokeBindFilterV2(nullptr, "lower-intensity"_spr));
-}
-#endif
-*/
-
 $on_mod(Loaded) {
 	listenForKeybindSettingPresses("toggle-grayscale", [](Keybind const& keybind, bool down, bool repeat, double timestamp) {
-        if (!down || repeat) return ListenerResult::Propagate;
+		if (!down || repeat) return ListenerResult::Propagate;
 
 		const bool origValue = Mod::get()->getSettingValue<bool>("enabled");
 		Mod::get()->setSettingValue<bool>("enabled", !origValue);
@@ -335,9 +215,9 @@ $on_mod(Loaded) {
 		static_cast<CCSprite*>(grayscaleModeSprite)->setOpacity(determinedOpacity);
 
 		return ListenerResult::Propagate;
-    });
+	});
 	listenForKeybindSettingPresses("raise-intensity", [](Keybind const& keybind, bool down, bool repeat, double timestamp) {
-        if (!down || repeat) return ListenerResult::Propagate;
+		if (!down || repeat) return ListenerResult::Propagate;
 
 		const double origValue = Mod::get()->getSettingValue<double>("intensity");
 		const float newValue = std::clamp<float>(static_cast<float>(origValue + .01f), 0.f, 1.f);
@@ -354,9 +234,9 @@ $on_mod(Loaded) {
 		shader->setUniformLocationWith1f(glGetUniformLocation(shader->getProgram(), "u_intensity"), newValue);
 
 		return ListenerResult::Propagate;
-    });
+	});
 	listenForKeybindSettingPresses("lower-intensity", [](Keybind const& keybind, bool down, bool repeat, double timestamp) {
-        if (!down || repeat) return ListenerResult::Propagate;
+		if (!down || repeat) return ListenerResult::Propagate;
 
 		const double origValue = Mod::get()->getSettingValue<double>("intensity");
 		const float newValue = std::clamp<float>(static_cast<float>(origValue - .01f), 0.f, 1.f);
@@ -373,5 +253,5 @@ $on_mod(Loaded) {
 		shader->setUniformLocationWith1f(glGetUniformLocation(shader->getProgram(), "u_intensity"), newValue);
 
 		return ListenerResult::Propagate;
-    });
+	});
 }

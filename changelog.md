@@ -1,4 +1,6 @@
 # GrayscaleMode Changelog
+## v1.0.3
+- Minor refactors.
 ## v1.0.2
 - Recompile against Geode v5.0.0-beta.4.
 ## v1.0.1

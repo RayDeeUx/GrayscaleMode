@@ -1,4 +1,6 @@
 # GrayscaleMode Changelog
+## v1.0.4
+- 2.2091 as a game update was a net negative.
 ## v1.0.3
 - Minor refactors.
 ## v1.0.2

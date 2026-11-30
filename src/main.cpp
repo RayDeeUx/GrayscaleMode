@@ -1,6 +1,10 @@
-#include <ninxout.options_api/include/API.hpp>
+#include <ninxout.options_api/API.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/ui/GeodeUI.hpp>
+
+#define ECLIPSE_MODULES_HPP
+#include "eclipsemenu/eclipse.hpp"
+using namespace eclipse;
 
 using namespace geode::prelude;
 
@@ -71,6 +75,18 @@ CCTexture2D* capture(CCRenderTexture* renderTexture, PlayLayer* pl) { // taken f
 	view->m_fScaleY = ogScale.y;
 
 	return renderTexture->getSprite()->getTexture();
+}
+
+void createToggleSettingInTabForEclipse(const char* settingID, MenuTab& tab, const std::string& description = "") {
+	auto setting = Mod::get()->getSetting(settingID);
+
+	tab.addToggle(Mod::get()->expandSpriteName(settingID).data(), setting->getDisplayName(), [settingID](bool booleanSettingValue) {
+		if (Mod::get()->getSettingValue<bool>(settingID) == booleanSettingValue) return;
+		Mod::get()->setSettingValue<bool>(settingID, booleanSettingValue);
+		eclipse::config::set<bool>(Mod::get()->expandSpriteName(settingID).data(), booleanSettingValue);
+	}).setDescription(description);
+
+	eclipse::config::set<bool>(Mod::get()->expandSpriteName(settingID).data(), Mod::get()->getSettingValue<bool>(settingID));
 }
 
 class $modify(MyPlayLayer, PlayLayer) {
@@ -253,5 +269,9 @@ $on_mod(Loaded) {
 		shader->setUniformLocationWith1f(glGetUniformLocation(shader->getProgram(), "u_intensity"), newValue);
 
 		return ListenerResult::Propagate;
+	});
+	Loader::get()->queueInMainThread([]() {
+		auto tab = MenuTab::find("GrayscaleMode");
+		createToggleSettingInTabForEclipse("enabled", tab, "Enables the GrayscaleMode mod.");
 	});
 }
